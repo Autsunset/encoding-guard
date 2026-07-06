@@ -72,6 +72,8 @@ python scripts/encoding_helper.py to-utf8 src/main.cpp
 - `src/main.cpp.utf8` — UTF-8 工作副本(供 AI 编辑)
 - `src/main.cpp.bak` — 原始备份
 
+> 转码只改字符编码,**保留原始行尾**(CRLF/LF/CR 原样透传)。若项目是 Windows CRLF,往返后行尾不会变。
+
 ### 步骤 3:在 UTF-8 副本上修改
 
 对 `src/main.cpp.utf8` 执行 Edit。不要直接改原 `src/main.cpp` — 那会触发乱码管道(见核心问题)。

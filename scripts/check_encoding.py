@@ -14,6 +14,11 @@ import os
 import argparse
 import subprocess
 
+# 强制 UTF-8 输出 (解决 Windows GBK 终端编码问题)
+if sys.platform == 'win32':
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+
 try:
     import chardet
 except ImportError:
@@ -67,22 +72,22 @@ def check_file(file_path: str, use_git: bool = True) -> int:
     cur_enc, conf = detect_encoding(file_path)
 
     if not use_git:
-        safe = "✅" if cur_enc in SAFE_ENCODINGS else "⚠️"
-        print(f"{safe} {file_path} → {cur_enc.upper()} (confidence: {conf:.2f})")
+        safe = "[OK]" if cur_enc in SAFE_ENCODINGS else "[WARN]"
+        print(f"{safe} {file_path} -> {cur_enc.upper()} (confidence: {conf:.2f})")
         return 0
 
     git_enc = git_encoding(file_path)
     if git_enc is None:
         # 无 git,只报告当前编码
-        safe = "✅" if cur_enc in SAFE_ENCODINGS else "⚠️"
-        print(f"{safe} {file_path} → {cur_enc.upper()} (confidence: {conf:.2f})  [无 git 历史]")
+        safe = "[OK]" if cur_enc in SAFE_ENCODINGS else "[WARN]"
+        print(f"{safe} {file_path} -> {cur_enc.upper()} (confidence: {conf:.2f})  [无 git 历史]")
         return 0
 
     if cur_enc == git_enc or (cur_enc in SAFE_ENCODINGS and git_enc in SAFE_ENCODINGS):
-        print(f"✅ {file_path} → {cur_enc.upper()}  (git: {git_enc.upper()})")
+        print(f"[OK] {file_path} -> {cur_enc.upper()}  (git: {git_enc.upper()})")
         return 0
     else:
-        print(f"❌ {file_path} 编码被改变!  git:{git_enc.upper()} → 当前:{cur_enc.upper()}")
+        print(f"[FAIL] {file_path} 编码被改变!  git:{git_enc.upper()} -> 当前:{cur_enc.upper()}")
         print(f"   恢复命令: git checkout -- {file_path}")
         return 1
 

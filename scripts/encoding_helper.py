@@ -12,6 +12,11 @@ import os
 import argparse
 import shutil
 
+# 强制 UTF-8 输出 (解决 Windows GBK 终端编码问题)
+if sys.platform == 'win32':
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    sys.stderr.reconfigure(encoding='utf-8', errors='replace')
+
 try:
     import chardet
 except ImportError:
@@ -46,8 +51,8 @@ def cmd_detect(args):
     if not os.path.exists(args.file):
         print(f"[ERROR] 文件不存在: {args.file}", file=sys.stderr)
         sys.exit(1)
-    safe = "✅ 可直接编辑" if enc in SAFE_ENCODINGS else "⚠️  需走安全流程"
-    print(f"{args.file} → {enc.upper()} (confidence: {conf:.2f})  {safe}")
+    safe = "[OK] 可直接编辑" if enc in SAFE_ENCODINGS else "[WARN] 需走安全流程"
+    print(f"{args.file} -> {enc.upper()} (confidence: {conf:.2f})  {safe}")
 
 
 def cmd_to_utf8(args):
@@ -66,8 +71,8 @@ def cmd_to_utf8(args):
 
     # 备份原文件
     shutil.copy2(args.file, bak_path)
-    # 转码到 UTF-8
-    with open(args.file, "r", encoding=enc, errors="replace") as f:
+    # 转码到 UTF-8（newline="" 关闭通用换行翻译，保留原始 CRLF/LF 行尾不被改成 LF）
+    with open(args.file, "r", encoding=enc, errors="replace", newline="") as f:
         content = f.read()
     with open(utf8_path, "w", encoding="utf-8", newline="") as f:
         f.write(content)
@@ -92,7 +97,8 @@ def cmd_from_utf8(args):
         orig_path = args.file
 
     enc = args.encoding.lower()
-    with open(args.file, "r", encoding="utf-8") as f:
+    # newline="" 保留 UTF-8 副本里的原始行尾（CRLF/LF），写回原编码文件时不被统一成 LF
+    with open(args.file, "r", encoding="utf-8", newline="") as f:
         content = f.read()
     with open(orig_path, "w", encoding=enc, newline="") as f:
         f.write(content)
@@ -127,15 +133,15 @@ def cmd_scan(args):
 
     print("=== 编码统计 ===")
     for enc, n in sorted(counts.items(), key=lambda x: -x[1]):
-        flag = "" if enc in SAFE_ENCODINGS else "  ⚠️"
+        flag = "" if enc in SAFE_ENCODINGS else "  [WARN]"
         print(f"  {enc.upper():15} {n:5} 个{flag}")
 
     if non_utf8:
         print(f"\n=== 非 UTF-8 文件 ({len(non_utf8)} 个, AI 编辑需走安全流程) ===")
         for fp, enc in non_utf8:
-            print(f"  ⚠️  {fp} → {enc.upper()}")
+            print(f"  [WARN] {fp} -> {enc.upper()}")
     else:
-        print("\n✅ 所有源文件均为 UTF-8,可安全编辑。")
+        print("\n[OK] 所有源文件均为 UTF-8,可安全编辑。")
 
 
 def main():
